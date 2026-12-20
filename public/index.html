@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEADEYE RANGE — Tactical Camera Multiplayer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Full-viewport shooting range canvas -->
+    <canvas id="range-canvas"></canvas>
+
+    <!-- Top Tactical HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group hud-left">
+        <div class="stat-box self">
+          <span class="stat-label" id="hud-my-name">YOU</span>
+          <span class="stat-val" id="hud-my-score">0</span>
+          <span class="stat-sub" id="hud-my-sub">ACC 0%</span>
+        </div>
+        <div class="stat-box opp" id="hud-opp-box">
+          <span class="stat-label" id="hud-opp-name">OPPONENT</span>
+          <span class="stat-val" id="hud-opp-score">0</span>
+          <span class="stat-sub" id="hud-opp-sub">ACC 0%</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="mode-badge" id="hud-mode">TARGET RACE</div>
+        <div class="timer-val" id="hud-timer">60.0</div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="ammo-box">
+          <div class="ammo-pips" id="ammo-pips"></div>
+          <div class="ammo-meta">
+            <span id="ammo-text">12 / 12</span>
+            <button id="btn-reload" class="btn-mini" title="Reload (R or Open Palm)">RELOAD [R]</button>
+          </div>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">SFX ON</button>
+        <button id="btn-exit-match" class="icon-btn danger" title="Exit to Menu">EXIT</button>
+      </div>
+    </header>
+
+    <!-- Center callout banner (Countdown / Duel signals) -->
+    <div id="callout" class="callout hidden">
+      <div id="callout-title" class="callout-title">MAKE READY</div>
+      <div id="callout-sub" class="callout-sub"></div>
+    </div>
+
+    <!-- Landing / Lobby Overlay -->
+    <div id="overlay-menu" class="overlay">
+      <div class="panel menu-panel">
+        <div class="brand">
+          <span class="brand-tag">INDOOR BAY 04 // WEBCAM TRACKING</span>
+          <h1>DEADEYE <span>RANGE</span></h1>
+          <p class="brand-sub">Point your hand like a pistol to aim. Tap your thumb down to fire. Race 1v1 in real time using a shareable room code.</p>
+        </div>
+
+        <a href="tag.html" class="irl-banner">
+          <div>
+            <strong>PLAY IRL CAMERA TAG →</strong>
+            <span>Real-life laser tag with 2–8 friends using your phone's back camera</span>
+          </div>
+        </a>
+
+        <div class="field-row">
+          <label for="input-name">CALLSIGN</label>
+          <input id="input-name" type="text" maxlength="16" placeholder="VIPER-1" autocomplete="off" />
+        </div>
+
+        <div class="mode-selector">
+          <button class="mode-opt active" data-mode="race">
+            <strong>TARGET RACE</strong>
+            <span>60s • Shared targets • Fastest accurate hit claims points</span>
+          </button>
+          <button class="mode-opt" data-mode="duel">
+            <strong>QUICK-DRAW DUEL</strong>
+            <span>First to 3 • Wait for buzzer • Reaction-time showdown</span>
+          </button>
+        </div>
+
+        <div class="action-grid">
+          <button id="btn-create-room" class="btn btn-primary">CREATE 1V1 ROOM</button>
+          <button id="btn-solo" class="btn btn-secondary">SOLO PRACTICE</button>
+        </div>
+
+        <div class="divider"><span>OR JOIN A FRIEND</span></div>
+
+        <div class="join-row">
+          <input id="input-code" type="text" maxlength="6" placeholder="ROOM CODE" autocomplete="off" />
+          <button id="btn-join-room" class="btn btn-outline">JOIN</button>
+        </div>
+
+        <div class="status-line">
+          <span id="net-dot" class="dot"></span>
+          <span id="net-status">Connecting to range server…</span>
+        </div>
+        <div id="menu-error" class="error-banner hidden"></div>
+
+        <div class="controls-strip">
+          <div><kbd>INDEX</kbd> Aim</div>
+          <div><kbd>THUMB TAP</kbd> Fire</div>
+          <div><kbd>OPEN PALM</kbd> / <kbd>R</kbd> Reload</div>
+          <div><kbd>MOUSE</kbd> Fallback anytime</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Waiting Room Lobby -->
+    <div id="overlay-lobby" class="overlay hidden">
+      <div class="panel lobby-panel">
+        <div class="lobby-head">
+          <div>
+            <span class="brand-tag">SHARE THIS CODE WITH YOUR OPPONENT</span>
+            <div class="room-code-row">
+              <span id="lobby-code" class="room-code">-----</span>
+              <button id="btn-copy-code" class="btn-mini">COPY CODE</button>
+              <button id="btn-copy-link" class="btn-mini">COPY LINK</button>
+            </div>
+            <div id="lan-hint" class="lan-hint"></div>
+          </div>
+          <div class="lobby-mode-toggle">
+            <button class="btn-mini mode-switch active" data-mode="race">TARGET RACE</button>
+            <button class="btn-mini mode-switch" data-mode="duel">DUEL</button>
+          </div>
+        </div>
+
+        <div class="players-list" id="lobby-players"></div>
+
+        <div class="lobby-actions">
+          <button id="btn-ready" class="btn btn-primary">READY UP</button>
+          <button id="btn-leave-room" class="btn btn-outline">LEAVE ROOM</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match Results Overlay -->
+    <div id="overlay-results" class="overlay hidden">
+      <div class="panel results-panel">
+        <span class="brand-tag" id="results-mode-tag">TARGET RACE COMPLETE</span>
+        <h2 id="results-title" class="results-title">VICTORY</h2>
+        <div class="results-table" id="results-table"></div>
+        <div class="lobby-actions">
+          <button id="btn-rematch" class="btn btn-primary">READY FOR REMATCH</button>
+          <button id="btn-results-leave" class="btn btn-outline">BACK TO MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Always-accessible PiP Webcam Hand Tracker Widget -->
+    <aside id="cam-widget" class="cam-widget">
+      <div class="cam-header">
+        <span class="cam-title">
+          <span id="cam-dot" class="dot"></span>
+          <span id="cam-label">CAMERA TRACKER</span>
+        </span>
+        <div class="cam-header-btns">
+          <button id="btn-cam-toggle" class="btn-mini">ENABLE CAM</button>
+          <button id="btn-cam-settings" class="btn-mini" title="Calibration">⚙</button>
+        </div>
+      </div>
+
+      <div id="cam-preview" class="cam-preview hidden">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="webcam-overlay"></canvas>
+        <div class="cam-telemetry">
+          <span id="pose-badge" class="pose-badge">NO HAND</span>
+          <div class="hammer-bar" title="Thumb Hammer Trigger">
+            <div id="hammer-fill" class="hammer-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cam-status-msg" class="cam-status-msg">Mouse fallback active. Click Enable Cam for finger-gun tracking.</div>
+
+      <div id="cam-settings-panel" class="cam-settings hidden">
+        <label class="setting-row">
+          <span>Aim Sensitivity</span>
+          <input id="opt-sens" type="range" min="0.7" max="1.45" step="0.05" value="1.0" />
+        </label>
+        <label class="setting-check">
+          <input id="opt-flick" type="checkbox" />
+          <span>Also fire on upward wrist flick</span>
+        </label>
+        <div class="setting-tip">Tip: Good front lighting makes thumb-hammer detection instant.</div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

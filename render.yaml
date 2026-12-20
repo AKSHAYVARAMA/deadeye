@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: deadeye-range
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: "python server.py"
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PYTHON_VERSION
+        value: 3.11.9

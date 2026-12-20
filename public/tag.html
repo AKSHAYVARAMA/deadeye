@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>DEADEYE IRL — Live Camera Laser Tag</title>
+  <link rel="stylesheet" href="tag.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Full-bleed live rear camera viewfinder -->
+    <video id="camera" autoplay playsinline muted></video>
+    <div id="cam-fallback" class="cam-fallback">
+      <div class="fallback-grid"></div>
+      <span id="cam-fallback-msg">Camera not active yet — tap ENABLE CAM</span>
+    </div>
+
+    <!-- Screen flash layers (muzzle / hit / respawn) -->
+    <div id="hit-vignette" class="hit-vignette"></div>
+    <div id="muzzle-flash" class="muzzle-flash"></div>
+
+    <!-- AR Smart Optic Reticle -->
+    <div id="optic" class="optic hidden">
+      <div class="optic-ring" id="optic-ring">
+        <div class="tick t"></div>
+        <div class="tick b"></div>
+        <div class="tick l"></div>
+        <div class="tick r"></div>
+        <div class="dot-center"></div>
+      </div>
+      <div class="lock-tag hidden" id="lock-tag">LOCK</div>
+      <div class="hit-marker hidden" id="hit-marker"></div>
+    </div>
+
+    <!-- Live Color-Sampling Overlay -->
+    <div id="sample-overlay" class="sample-overlay hidden">
+      <div class="sample-box">
+        <p>Point the center box at <strong>YOUR SHIRT / VEST</strong></p>
+        <div class="sample-swatch-row">
+          <div id="sample-swatch" class="sample-swatch"></div>
+          <span id="sample-hex">#EF4444</span>
+        </div>
+        <div class="sample-btns">
+          <button id="btn-sample-confirm" class="btn btn-primary">LOCK THIS COLOR</button>
+          <button id="btn-sample-cancel" class="btn btn-outline">CANCEL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-pill hp-pill">
+          <div class="hp-row">
+            <span class="hp-label" id="hud-hp-label">HP 100</span>
+            <span class="shield-badge hidden" id="hud-shield">SHIELD</span>
+          </div>
+          <div class="hp-bar"><div id="hud-hp-fill" class="hp-fill"></div></div>
+        </div>
+
+        <div class="hud-pill center-pill">
+          <span id="hud-mode" class="tiny-tag">FFA</span>
+          <span id="hud-timer" class="hud-timer">03:00</span>
+        </div>
+
+        <div class="hud-top-actions">
+          <button id="btn-flip-cam" class="hud-btn" title="Flip Camera">CAM</button>
+          <button id="btn-scoreboard" class="hud-btn" title="Scoreboard">TOP</button>
+          <button id="btn-hud-exit" class="hud-btn danger" title="Leave Arena">EXIT</button>
+        </div>
+      </div>
+
+      <!-- Mini Kill Feed -->
+      <div id="kill-feed" class="kill-feed"></div>
+
+      <!-- Proof / Hit Notification Toast -->
+      <div id="proof-toast" class="proof-toast hidden">
+        <img id="proof-img" class="proof-img hidden" alt="Tag snapshot" />
+        <div class="proof-body">
+          <div id="proof-text" class="proof-text">TAGGED BY ALPHA</div>
+          <div id="proof-sub" class="proof-sub">-34 HP</div>
+        </div>
+        <button id="btn-contest" class="btn-contest hidden">MISS?</button>
+      </div>
+
+      <!-- Respawn Overlay -->
+      <div id="respawn-overlay" class="respawn-overlay hidden">
+        <div class="respawn-card">
+          <div class="respawn-title">ELIMINATED</div>
+          <div class="respawn-by" id="respawn-by">by ALPHA</div>
+          <div class="respawn-count" id="respawn-count">4</div>
+          <div class="respawn-hint">Move to cover &amp; respawn!</div>
+        </div>
+      </div>
+
+      <!-- Bottom Thumb Zone Controls -->
+      <div class="hud-bottom">
+        <div class="ammo-panel">
+          <div class="ammo-count"><span id="ammo-val">10</span><small>/10</small></div>
+          <button id="btn-reload" class="reload-btn">RELOAD</button>
+          <div class="score-mini">K <strong id="hud-kills">0</strong> • PTS <strong id="hud-score">0</strong></div>
+        </div>
+
+        <button id="btn-fire" class="fire-btn" aria-label="Fire">
+          <span>FIRE</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center countdown banner -->
+    <div id="countdown" class="countdown hidden">3</div>
+
+    <!-- Quick Scoreboard Drawer -->
+    <div id="scoreboard-modal" class="overlay hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>LIVE SCOREBOARD</h2>
+          <button id="btn-close-board" class="btn-mini">CLOSE</button>
+        </div>
+        <div id="scoreboard-list" class="scoreboard-list"></div>
+      </div>
+    </div>
+
+    <!-- Landing Menu -->
+    <div id="overlay-menu" class="overlay">
+      <div class="panel menu-panel">
+        <div class="top-nav">
+          <span class="brand-tag">DEADEYE // REAL-LIFE MULTIPLAYER</span>
+          <a href="index.html" class="nav-link">← RANGE MODE</a>
+        </div>
+        <h1>IRL CAMERA <span>TAG</span></h1>
+        <p class="sub">Point your phone camera at your friends in real life to tag them. Match everyone by shirt/vest color — up to 8 players worldwide.</p>
+
+        <div class="field-row">
+          <label for="input-name">CALLSIGN</label>
+          <input id="input-name" type="text" maxlength="16" placeholder="GHOST-1" autocomplete="off" />
+        </div>
+
+        <div class="color-section">
+          <div class="color-head">
+            <span>YOUR SHIRT / TAG COLOR</span>
+            <button id="btn-sample-open" class="btn-mini">📷 SAMPLE SHIRT</button>
+          </div>
+          <div id="color-swatches" class="color-swatches"></div>
+        </div>
+
+        <div class="mode-row">
+          <button class="mode-opt active" data-mode="ffa">
+            <strong>FREE-FOR-ALL</strong>
+            <span>Every player for themselves</span>
+          </button>
+          <button class="mode-opt" data-mode="team">
+            <strong>TEAM BATTLE</strong>
+            <span>Alpha vs Bravo squads</span>
+          </button>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-create" class="btn btn-primary">CREATE ARENA</button>
+          <button id="btn-enable-cam" class="btn btn-secondary">ENABLE CAM</button>
+        </div>
+
+        <div class="divider"><span>OR JOIN FRIENDS</span></div>
+
+        <div class="join-row">
+          <input id="input-code" type="text" maxlength="6" placeholder="ARENA CODE" autocomplete="off" />
+          <button id="btn-join" class="btn btn-outline">JOIN</button>
+        </div>
+
+        <div class="status-line">
+          <span id="net-dot" class="dot"></span>
+          <span id="net-status">Connecting…</span>
+        </div>
+        <div id="menu-error" class="error-banner hidden"></div>
+      </div>
+    </div>
+
+    <!-- Waiting Lobby -->
+    <div id="overlay-lobby" class="overlay hidden">
+      <div class="panel lobby-panel">
+        <div class="lobby-head">
+          <div>
+            <span class="brand-tag">SHARE THIS ARENA WITH FRIENDS</span>
+            <div class="code-row">
+              <span id="lobby-code" class="arena-code">-----</span>
+              <button id="btn-copy-code" class="btn-mini">CODE</button>
+              <button id="btn-copy-link" class="btn-mini">INVITE LINK</button>
+            </div>
+            <div id="lobby-link-hint" class="link-hint"></div>
+          </div>
+          <div class="host-settings" id="host-settings">
+            <button class="btn-mini dur-btn" data-dur="120">2M</button>
+            <button class="btn-mini dur-btn active" data-dur="180">3M</button>
+            <button class="btn-mini dur-btn" data-dur="300">5M</button>
+          </div>
+        </div>
+
+        <div class="lobby-color-bar">
+          <span>YOUR COLOR:</span>
+          <span id="my-color-chip" class="color-chip"></span>
+          <button id="btn-lobby-sample" class="btn-mini">📷 SAMPLE SHIRT</button>
+          <button id="btn-lobby-team" class="btn-mini hidden">SWITCH TEAM</button>
+        </div>
+
+        <div id="lobby-players" class="lobby-players"></div>
+
+        <div class="lobby-actions">
+          <button id="btn-start-match" class="btn btn-primary">START MATCH</button>
+          <button id="btn-leave" class="btn btn-outline">LEAVE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match Results -->
+    <div id="overlay-results" class="overlay hidden">
+      <div class="panel">
+        <span class="brand-tag">MATCH COMPLETE</span>
+        <h2 id="results-title" class="results-title">ARENA SUMMARY</h2>
+        <div id="results-list" class="scoreboard-list"></div>
+        <div class="lobby-actions">
+          <button id="btn-play-again" class="btn btn-primary">PLAY AGAIN</button>
+          <button id="btn-results-exit" class="btn btn-outline">MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden frame capture canvas for color lock & shot proof -->
+    <canvas id="capture-canvas" class="hidden" width="160" height="160"></canvas>
+  </div>
+
+  <script type="module" src="js/tag.js"></script>
+</body>
+</html>
